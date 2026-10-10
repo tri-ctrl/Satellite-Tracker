@@ -1,0 +1,850 @@
+<title>Geo Imaging Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: mission desk — AOI + fleet rail | live globe | sensor, AOI coverage, pass log. Single deliberate dark look (night ops). */
+:root{
+  --bg:#0A1017; --panel:#0F1720; --panel-2:#141F2A; --line:#223140; --fg:#DCE5EC; --muted:#7D8FA1;
+  --sand:#E8B567; --sand-dim:#8A6A3C; --beam:#9FC6FF; --ok:#74C69D; --warn:#E58C76;
+  --f-display:"Saira Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+  color-scheme:dark;
+}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45;overflow:hidden}
+*{box-sizing:border-box}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sand);outline-offset:2px}
+.app{height:100%;display:grid;grid-template-rows:auto 1fr}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.brand h1{font-family:var(--f-display);font-weight:700;font-size:20px;letter-spacing:.04em;margin:0;text-transform:uppercase}
+.brand span{font-family:var(--f-mono);font-size:11px;color:var(--muted);letter-spacing:.06em}
+.clock{margin-left:auto;display:flex;gap:18px;align-items:center;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.clock .lbl{font-size:10px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase;display:block}
+.clock .val{font-size:15px}
+.clock .sim{color:var(--sand)}
+main{display:grid;grid-template-columns:290px minmax(0,1fr) 380px;min-height:0}
+aside{min-height:0;overflow:auto;background:var(--panel);display:flex;flex-direction:column}
+aside.left{border-right:1px solid var(--line)}
+aside.right{border-left:1px solid var(--line)}
+section.blk{padding:14px 14px 16px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:10px;min-width:0}
+h2{font-family:var(--f-display);font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+h2 small{font-family:var(--f-mono);letter-spacing:0;text-transform:none;font-size:11px;text-align:right}
+.field{display:flex;flex-direction:column;gap:4px;position:relative}
+.field label,.lbl-sm{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px;width:100%;min-width:0}
+input[type=text]:focus,input[type=number]:focus{border-color:var(--sand-dim);outline:none}
+.row2{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}
+.results{position:absolute;top:100%;left:0;right:0;z-index:5;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;margin-top:4px;max-height:240px;overflow:auto;padding:4px}
+.results button{display:flex;justify-content:space-between;width:100%;background:transparent;border:0;padding:6px 8px;border-radius:4px;cursor:pointer;text-align:left;font-size:13px}
+.results button span{color:var(--muted);font-family:var(--f-mono);font-size:11px}
+.results button:hover,.results button.hl{background:var(--line)}
+.aoi-card{border:1px solid var(--sand-dim);border-radius:6px;padding:10px 12px;background:rgba(232,181,103,.05);display:grid;grid-template-columns:1fr auto;gap:2px 10px}
+.aoi-card b{font-family:var(--f-display);font-size:16px;font-weight:600;letter-spacing:.02em;color:var(--sand)}
+.aoi-card span{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.aoi-card .r{text-align:right}
+.slider{display:flex;align-items:center;gap:10px}
+.slider input{flex:1;accent-color:var(--sand)}
+.slider output{font-family:var(--f-mono);font-size:12px;min-width:56px;text-align:right}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap}
+.groups{display:flex;flex-wrap:wrap;gap:5px}
+.sats{display:flex;flex-direction:column;gap:4px}
+.sat{display:grid;grid-template-columns:10px 1fr auto;gap:1px 10px;align-items:center;text-align:left;background:transparent;border:1px solid transparent;border-radius:6px;padding:7px 10px;cursor:pointer}
+.sat:hover{background:var(--panel-2)}
+.sat[aria-pressed="true"]{background:var(--panel-2);border-color:var(--sand-dim)}
+.sat .dot{width:8px;height:8px;border-radius:50%;grid-row:span 2}
+.sat b{font-family:var(--f-display);font-weight:600;font-size:14.5px;letter-spacing:.02em}
+.sat .meta{grid-column:2/4;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.tag{font-family:var(--f-mono);font-size:10px;padding:1px 6px;border-radius:3px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.tag.sar{color:var(--warn);border-color:#6b3d33}
+.chip{background:transparent;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
+.chip:hover{border-color:var(--muted)}
+.chip[aria-pressed="true"]{border-color:var(--sand);color:var(--sand);background:rgba(232,181,103,.08)}
+.hint{font-size:12px;color:var(--muted);margin:0}
+.spec{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px;margin:0}
+.spec dt{color:var(--muted)}
+.spec dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
+.stage{position:relative;min-width:0;min-height:0;display:grid;grid-template-rows:1fr auto}
+.globe-wrap{position:relative;min-height:0}
+canvas#globe{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
+canvas#globe.drawing{cursor:crosshair}
+.hud{position:absolute;left:14px;top:12px;display:flex;flex-direction:column;gap:6px;pointer-events:none;max-width:calc(100% - 90px)}
+.status{display:inline-flex;align-items:center;gap:8px;font-family:var(--f-mono);font-size:12px;padding:5px 10px;border-radius:4px;background:rgba(10,16,23,.8);border:1px solid var(--line);width:max-content;max-width:100%}
+.status i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.status.slew i{background:var(--beam)}
+.status.img i{background:var(--sand);box-shadow:0 0 10px var(--sand);animation:pulse .6s infinite alternate}
+.status.img{border-color:var(--sand-dim);color:var(--sand)}
+.status.night i{background:var(--warn)}
+.morse{font-family:var(--f-mono);font-size:15px;letter-spacing:.18em;color:var(--sand);background:rgba(10,16,23,.8);border:1px solid var(--sand-dim);border-radius:4px;padding:3px 10px;width:max-content;max-width:100%}
+.drawbar{position:absolute;left:50%;transform:translateX(-50%);bottom:44px;display:flex;gap:8px;align-items:center;background:rgba(15,23,32,.92);border:1px solid var(--sand-dim);border-radius:8px;padding:8px 10px;font-size:12.5px;max-width:calc(100% - 32px);flex-wrap:wrap;justify-content:center}
+@keyframes pulse{to{opacity:.35}}
+.zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-end}
+.zoom button{width:36px;height:34px;border-radius:6px;border:1px solid var(--line);background:rgba(15,23,32,.88);cursor:pointer;font-size:16px}
+.zoom button.wide{width:auto;padding:0 10px;font-size:11.5px;font-family:var(--f-mono)}
+.zoom button:hover{border-color:var(--muted)}
+.zoom .zl{font-family:var(--f-mono);font-size:10.5px;color:var(--muted);background:rgba(10,16,23,.8);padding:2px 6px;border-radius:3px}
+.legend{position:absolute;left:14px;bottom:10px;display:flex;flex-wrap:wrap;gap:12px;font-size:11.5px;color:var(--muted);pointer-events:none}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend em{display:inline-block;width:18px;height:0;border-top:2px solid var(--sand)}
+.legend em.fut{border-top:2px dashed var(--sand)}
+.legend em.sw{height:8px;border:1px solid var(--beam);background:rgba(159,198,255,.15)}
+.legend em.aoi{height:8px;border:1.5px dashed var(--sand);background:rgba(232,181,103,.12)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:10px 14px;border-top:1px solid var(--line);background:var(--panel)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{background:transparent;border:0;padding:6px 9px;font-size:12.5px;cursor:pointer;font-family:var(--f-mono)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--sand);color:#1b1408}
+.btn{border:1px solid var(--line);background:var(--panel-2);border-radius:6px;padding:6px 12px;font-size:12.5px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--sand);color:#1b1408;border-color:var(--sand);font-weight:600}
+.btn.on{border-color:var(--sand);color:var(--sand)}
+.btn:disabled{opacity:.45;cursor:default}
+.ctl-group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ctl-lbl{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.toggles{display:flex;gap:10px;flex-wrap:wrap}
+.toggles label{display:inline-flex;gap:5px;align-items:center;font-size:12.5px;cursor:pointer}
+.toggles input{accent-color:var(--sand)}
+.sensor{position:relative;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:#05090D;aspect-ratio:4/3;max-width:100%}
+.sensor canvas{width:100%;height:100%;display:block}
+.tele{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tele div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.tele span{font-size:10.5px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.tele b{font-family:var(--f-mono);font-weight:500;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scroll{max-height:300px;overflow:auto;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+th{font-weight:500;color:var(--muted);text-align:left;font-size:10px;letter-spacing:.08em;text-transform:uppercase;padding:6px 4px;position:sticky;top:0;background:var(--panel);z-index:1}
+td{padding:6px 4px;border-top:1px solid var(--line);font-family:var(--f-mono);white-space:nowrap}
+tr.row{cursor:pointer}
+tr.row:hover td{background:var(--panel-2)}
+tr.sel td{background:rgba(232,181,103,.08)}
+td.nm{font-family:var(--f-body);font-weight:500;white-space:normal}
+td.nm i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;vertical-align:middle}
+td canvas{display:block;width:100px;height:16px}
+.pill{display:inline-block;font-size:10.5px;padding:1px 7px;border-radius:999px;font-family:var(--f-body);font-weight:500}
+.pill.ok{background:rgba(116,198,157,.14);color:var(--ok)}
+.pill.no{background:rgba(229,140,118,.12);color:var(--warn)}
+.pill.past{background:rgba(159,198,255,.12);color:var(--beam)}
+.tabs{display:flex;gap:4px}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cap{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel-2);display:flex;flex-direction:column}
+.cap canvas{width:100%;aspect-ratio:1;display:block}
+.cap div{padding:6px 8px 8px;font-size:11px;font-family:var(--f-mono);color:var(--muted);line-height:1.35}
+.cap div b{font-family:var(--f-body);color:var(--fg);font-size:12px;font-weight:600;display:block}
+.empty{font-size:12.5px;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:14px;margin:0}
+.foot{font-size:11.5px;color:var(--muted);padding:14px;margin:0;line-height:1.5}
+.foot a{color:var(--beam)}
+.flash{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--fx,50%) var(--fy,50%),rgba(232,181,103,.35),transparent 40%);opacity:0;transition:opacity .5s}
+.flash.on{opacity:1;transition:none}
+@media (max-width:1240px){
+  main{grid-template-columns:270px minmax(0,1fr)}
+  aside.right{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));overflow:visible}
+  body{overflow:auto}
+  .app{height:auto;min-height:100%}
+  .stage{height:80vh;min-height:540px}
+}
+@media (max-width:820px){
+  main{grid-template-columns:minmax(0,1fr)}
+  aside.left{order:2;border-right:0;border-top:1px solid var(--line)}
+  .stage{order:1;height:66vh;min-height:430px}
+  aside.right{order:3;grid-template-columns:minmax(0,1fr)}
+  .sats{flex-direction:row;overflow-x:auto;padding-bottom:4px}
+  .sat{min-width:190px}
+  .clock{margin-left:0;width:100%;justify-content:space-between;gap:10px}
+  .legend{display:none}
+}
+@media (prefers-reduced-motion:reduce){.status.img i{animation:none}.flash{transition:none}}
+</style>
+
+<div class="app">
+  <header>
+    <div class="brand"><h1>Geo Imaging Tracker</h1><span>Earth-observation access simulator</span></div>
+    <div class="clock">
+      <div><span class="lbl">Sim time · <span id="tzName">local</span></span><span class="val sim" id="simClock">—</span></div>
+      <div><span class="lbl">UTC</span><span class="val" id="utcClock">—</span></div>
+      <div><span class="lbl">Next access</span><span class="val" id="countdown">—</span></div>
+    </div>
+  </header>
+  <main>
+    <aside class="left">
+      <section class="blk">
+        <h2>Area of interest <small id="aoiArea"></small></h2>
+        <div class="aoi-card"><b id="aoiName">—</b><span class="r" id="aoiKind"></span><span id="aoiCoord"></span><span class="r" id="aoiSolar"></span></div>
+        <div class="field">
+          <label for="q">Find a place</label>
+          <input type="text" id="q" placeholder="City or region, e.g. Mumbai, Paris" autocomplete="off">
+          <div class="results" id="results" hidden></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="inLat">Lat</label><input type="number" id="inLat" step="0.01" min="-85" max="85" value="25.20"></div>
+          <div class="field"><label for="inLon">Lon</label><input type="number" id="inLon" step="0.01" min="-180" max="180" value="55.27"></div>
+          <button class="btn" id="goLL">Set</button>
+        </div>
+        <div class="field">
+          <span class="lbl-sm">AOI box size</span>
+          <div class="slider"><input type="range" id="aoiSize" min="1" max="300" value="20" aria-label="AOI box size in km"><output id="aoiSizeOut">20 km</output></div>
+        </div>
+        <div class="btnrow">
+          <button class="btn" id="drawBtn">Draw polygon AOI</button>
+          <button class="btn" id="fitBtn">Zoom to AOI</button>
+        </div>
+        <p class="hint">Tap the globe to drop a box AOI there, or draw your own polygon.</p>
+      </section>
+      <section class="blk">
+        <h2>Satellites <small id="satCount"></small></h2>
+        <div class="groups" id="groups" role="group" aria-label="Filter by operator region"></div>
+        <div class="sats" id="satList" role="group" aria-label="Choose satellite"></div>
+      </section>
+      <section class="blk">
+        <h2>Payload <small id="specName"></small></h2>
+        <dl class="spec" id="spec"></dl>
+      </section>
+    </aside>
+
+    <div class="stage">
+      <div class="globe-wrap" id="globeWrap">
+        <canvas id="globe" aria-label="Globe with satellite ground track, sensor footprint and area of interest"></canvas>
+        <div class="flash" id="flash"></div>
+        <div class="hud">
+          <div class="status" id="status"><i></i><span id="statusText">Initialising</span></div>
+          <div class="morse" id="morse" hidden></div>
+        </div>
+        <div class="zoom">
+          <button id="zin" aria-label="Zoom in">+</button>
+          <button id="zout" aria-label="Zoom out">−</button>
+          <button class="wide" id="zglobe" aria-label="Show whole globe">Globe</button>
+          <span class="zl" id="zl">×1</span>
+        </div>
+        <div class="drawbar" id="drawbar" hidden>
+          <span id="drawInfo">Tap the globe to add corners</span>
+          <button class="btn" id="undoPt">Undo</button>
+          <button class="btn primary" id="finishPoly" disabled>Finish AOI</button>
+          <button class="btn" id="cancelPoly">Cancel</button>
+        </div>
+        <div class="legend">
+          <span><em></em>Past track</span><span><em class="fut"></em>Next 45 min</span><span><em class="sw"></em>Swath / reach</span><span><em class="aoi"></em>AOI</span>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="ctl-group">
+          <button class="btn" id="play">Pause</button>
+          <div class="seg" id="speeds"></div>
+        </div>
+        <div class="ctl-group">
+          <button class="btn primary" id="nextPass">Jump to next pass</button>
+          <button class="btn" id="nowBtn">Live time</button>
+          <button class="btn" id="soundBtn" aria-pressed="false">Sound off</button>
+        </div>
+        <div class="ctl-group">
+          <span class="ctl-lbl">View</span>
+          <div class="seg" id="views">
+            <button data-v="target" aria-pressed="true">AOI</button>
+            <button data-v="sat" aria-pressed="false">Satellite</button>
+            <button data-v="free" aria-pressed="false">Free</button>
+          </div>
+        </div>
+        <div class="toggles">
+          <label><input type="checkbox" id="tNight" checked> Night</label>
+          <label><input type="checkbox" id="tOthers" checked> Other sats</label>
+          <label><input type="checkbox" id="tSlow" checked> Slow-mo on capture</label>
+        </div>
+      </div>
+    </div>
+
+    <aside class="right">
+      <section class="blk">
+        <h2>Sensor view <small id="sensorMode">standby</small></h2>
+        <div class="sensor"><canvas id="sensor" width="480" height="360"></canvas></div>
+        <div class="tele" id="tele"></div>
+      </section>
+      <section class="blk">
+        <h2>Satellites over AOI <small id="covSummary"></small></h2>
+        <div class="scroll"><table><thead><tr><th>Satellite</th><th>Next pass</th><th>−30 d · now · +30 d</th><th>30 d</th></tr></thead><tbody id="covBody"></tbody></table></div>
+        <p class="hint">Dots are passes that can image the AOI (filled = daylight or radar, hollow = dark). Tap a row to track that satellite.</p>
+      </section>
+      <section class="blk">
+        <h2>Pass log <small id="logSat"></small></h2>
+        <div class="tabs seg" id="logTabs"><button data-k="next" aria-pressed="true">Next 30 days</button><button data-k="past" aria-pressed="false">Past 30 days</button></div>
+        <div class="scroll"><table><thead><tr><th>Date · time</th><th>Off-nadir</th><th>Sun</th><th></th></tr></thead><tbody id="passBody"></tbody></table></div>
+        <p class="hint">Tap a row to fly there. Past rows replay the pass. Optical sensors need the sun above 10°.</p>
+      </section>
+      <section class="blk">
+        <h2>Captured scenes <small id="capCount">0</small></h2>
+        <div class="gallery" id="gallery"></div>
+        <p class="empty" id="galleryEmpty">No scenes yet. Let the satellite fly over the AOI, or press “Jump to next pass”.</p>
+      </section>
+      <p class="foot">Orbits are simulated from approximate public parameters (circular orbit, J2 node drift, sun-synchronous local time). Phases are illustrative, not live TLE data, so pass dates show the pattern rather than the real schedule. Scene thumbnails are synthetic renderings. Source: <a href="https://github.com/rgiq2024/Satellite-Imaging-Tracker" target="_blank" rel="noopener">Satellite-Imaging-Tracker</a>.</p>
+    </aside>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<script>/*__DATA__*/</script>
+<script>/*__CORE__*/</script>
+<script>
+const CITIES=[
+["Dubai","UAE",25.204,55.271,18],["Abu Dhabi","UAE",24.453,54.377,13],["Sharjah","UAE",25.346,55.421,10],["Al Ain","UAE",24.207,55.745,9],["Fujairah","UAE",25.128,56.326,5],["Ras Al Khaimah","UAE",25.79,55.94,6],["Liwa Oasis","UAE",23.13,53.77,0],
+["Doha","Qatar",25.285,51.531,12],["Riyadh","Saudi Arabia",24.713,46.675,22],["Jeddah","Saudi Arabia",21.485,39.192,15],["Muscat","Oman",23.588,58.383,10],["Kuwait City","Kuwait",29.375,47.977,12],["Manama","Bahrain",26.228,50.586,7],["Tehran","Iran",35.689,51.389,22],["Baghdad","Iraq",33.315,44.366,16],
+["Mumbai","India",19.076,72.877,20],["New Delhi","India",28.614,77.209,24],["Bengaluru","India",12.972,77.594,18],["Chennai","India",13.083,80.271,16],["Kolkata","India",22.573,88.364,16],["Hyderabad","India",17.385,78.487,18],["Pune","India",18.520,73.857,12],["Ahmedabad","India",23.023,72.571,12],["Dehradun","India",30.317,78.032,6],["Jaipur","India",26.912,75.787,10],["Kochi","India",9.931,76.267,8],["Sriharikota","India",13.72,80.23,0],
+["Karachi","Pakistan",24.861,67.01,20],["Lahore","Pakistan",31.549,74.343,16],["Dhaka","Bangladesh",23.81,90.412,15],["Colombo","Sri Lanka",6.927,79.861,8],["Kathmandu","Nepal",27.717,85.324,7],
+["Beijing","China",39.904,116.407,25],["Shanghai","China",31.23,121.474,25],["Hong Kong","China",22.319,114.169,12],["Tokyo","Japan",35.676,139.65,28],["Seoul","South Korea",37.567,126.978,20],["Singapore","Singapore",1.352,103.82,12],["Bangkok","Thailand",13.756,100.502,18],["Jakarta","Indonesia",-6.208,106.846,20],["Manila","Philippines",14.6,120.984,15],["Kuala Lumpur","Malaysia",3.139,101.687,14],
+["London","UK",51.507,-0.128,22],["Paris","France",48.857,2.352,16],["Berlin","Germany",52.52,13.405,16],["Madrid","Spain",40.417,-3.704,14],["Rome","Italy",41.903,12.496,12],["Amsterdam","Netherlands",52.368,4.904,9],["Istanbul","Türkiye",41.008,28.978,22],["Moscow","Russia",55.756,37.617,22],["Athens","Greece",37.984,23.728,10],["Zurich","Switzerland",47.377,8.541,6],["Toulouse","France",43.605,1.444,8],
+["Cairo","Egypt",30.044,31.236,22],["Lagos","Nigeria",6.524,3.379,18],["Nairobi","Kenya",-1.292,36.822,12],["Johannesburg","South Africa",-26.204,28.047,18],["Cape Town","South Africa",-33.925,18.424,12],["Casablanca","Morocco",33.573,-7.59,12],["Addis Ababa","Ethiopia",9.03,38.74,12],
+["New York","USA",40.713,-74.006,24],["Los Angeles","USA",34.052,-118.244,28],["Chicago","USA",41.878,-87.63,20],["Houston","USA",29.76,-95.37,22],["Washington DC","USA",38.907,-77.037,14],["San Francisco","USA",37.775,-122.419,12],["Miami","USA",25.762,-80.192,14],["Toronto","Canada",43.653,-79.383,18],["Vancouver","Canada",49.283,-123.121,12],["Mexico City","Mexico",19.433,-99.133,24],
+["São Paulo","Brazil",-23.551,-46.633,26],["Rio de Janeiro","Brazil",-22.907,-43.173,18],["Buenos Aires","Argentina",-34.604,-58.382,20],["Lima","Peru",-12.046,-77.043,16],["Santiago","Chile",-33.449,-70.669,15],["Bogotá","Colombia",4.711,-74.072,14],
+["Sydney","Australia",-33.869,151.209,20],["Melbourne","Australia",-37.814,144.963,18],["Perth","Australia",-31.95,115.86,14],["Auckland","New Zealand",-36.848,174.763,10],
+["Amazon (Manaus)","Brazil",-3.119,-60.022,6],["Sahara (Erg Chebbi)","Morocco",31.1,-4.0,0],["Mount Everest","Nepal",27.988,86.925,0],["Grand Canyon","USA",36.107,-112.113,0],["Nile Delta","Egypt",30.9,31.1,0],["Great Barrier Reef","Australia",-18.29,147.7,0]
+];
+
+(function(){
+const $ = id => document.getElementById(id);
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const fmtLong = new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+const fmtShort = new Intl.DateTimeFormat('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false});
+const fmtUTC = new Intl.DateTimeFormat('en-GB',{timeZone:'UTC',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+$('tzName').textContent=TZ.split('/').pop().replace(/_/g,' ');
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = {bg:css('--bg'),sand:css('--sand'),beam:css('--beam'),fg:css('--fg'),muted:css('--muted'),warn:css('--warn'),ok:css('--ok')};
+const DAY=86400000, WIN=30*DAY;
+
+/* ---------- map data ---------- */
+const land110 = topojson.feature(WORLD110, WORLD110.objects.land);
+const borders110 = topojson.mesh(WORLD110, WORLD110.objects.countries, (a,b)=>a!==b);
+function bboxOf(rings){let x0=180,x1=-180,y0=90,y1=-90;for(const p of rings[0]){if(p[0]<x0)x0=p[0];if(p[0]>x1)x1=p[0];if(p[1]<y0)y0=p[1];if(p[1]>y1)y1=p[1];}return[x0,y0,x1,y1];}
+const land50 = LAND50.map(c=>({g:{type:'Polygon',coordinates:c},b:bboxOf(c)}));
+const border50 = BORDER50.map(l=>({g:{type:'LineString',coordinates:l},b:bboxOf([l])}));
+const gulfFeats = GULF.features; gulfFeats.forEach(f=>{const b=d3.geoBounds(f);f.b=[b[0][0],b[0][1],b[1][0],b[1][1]];});
+const graticule10 = d3.geoGraticule10(), graticule1 = d3.geoGraticule().step([1,1])();
+
+/* ---------- state ---------- */
+const realStart = Date.now();
+SATS.forEach((s,i)=>initSat(s, realStart, i)); pairPhases();
+const SPEEDS=[1,10,60,300,1200];
+const state = {
+  sat: SATS[0], aoi:null, simT: realStart, playing:true, speed:60, sizeKm:20,
+  view:'target', zoom:5, rot:[-55,-25], all:[], anchor:0, captures:[], group:'All', logTab:'next',
+  night:true, others:true, slow:true, scene:null, sceneKey:'', drawing:null, sound:false
+};
+
+/* ---------- AOI ---------- */
+function polyFeature(pts){ // pts: [[lon,lat],...] open ring
+  let ring=pts.map(p=>[p[0],p[1]]); ring.push(ring[0]);
+  let f={type:'Polygon',coordinates:[ring]};
+  if(d3.geoArea(f)>2*Math.PI) f={type:'Polygon',coordinates:[ring.slice().reverse()]};
+  return f;
+}
+function setAOI(o){
+  // o: {name, sub, lat, lon, ring?, city}
+  let ring=o.ring;
+  if(!ring){ const h=state.sizeKm/2; const n=dest(o.lat,o.lon,0,h), s=dest(o.lat,o.lon,180,h);
+    ring=[dest(n.lat,n.lon,-90,h),dest(n.lat,n.lon,90,h),dest(s.lat,s.lon,90,h),dest(s.lat,s.lon,-90,h)].map(p=>[p.lon,p.lat]); }
+  const poly=polyFeature(ring);
+  const cen=o.ring?d3.geoCentroid(poly):[o.lon,o.lat];
+  const r=Math.max(...ring.map(p=>gcd(cen[1],cen[0],p[1],p[0])));
+  state.aoi={name:o.name,sub:o.sub||'',lat:cen[1],lon:cen[0],ring,poly,r,area:d3.geoArea(poly)*RE*RE,city:o.city||0,kind:o.ring?'Polygon':'Box '+state.sizeKm+' km',box:!o.ring};
+  state.scene=null; state.sceneKey='';
+  $('inLat').value=cen[1].toFixed(3); $('inLon').value=cen[0].toFixed(3);
+  renderAOI(); computeAll(); if(state.view==='free') setView('target');
+}
+function fmtLL(lat,lon){return `${Math.abs(lat).toFixed(3)}°${lat>=0?'N':'S'} ${Math.abs(lon).toFixed(3)}°${lon>=0?'E':'W'}`;}
+function renderAOI(){
+  const a=state.aoi;
+  $('aoiName').textContent=a.name; $('aoiKind').textContent=a.kind; $('aoiCoord').textContent=fmtLL(a.lat,a.lon);
+  $('aoiArea').textContent=(a.area<10?a.area.toFixed(1):Math.round(a.area).toLocaleString('en-GB'))+' km²';
+}
+
+/* ---------- passes ---------- */
+function computeAll(){
+  const a=state.aoi; state.anchor=state.simT;
+  const aoi={lat:a.lat,lon:a.lon,r:a.r};
+  state.all=[]; SATS.forEach(s=>{ s.passes=findPasses(s,aoi,state.anchor-WIN-DAY,state.anchor+WIN+DAY); state.all.push(...s.passes); });
+  state.all.sort((x,y)=>x.t-y.t);
+  renderCoverage(); renderLog();
+}
+function selPasses(){return state.sat.passes||[];}
+
+/* ---------- UI build ---------- */
+const groups=['All','UAE','India','Europe','USA','Asia'];
+const gEl=$('groups');
+groups.forEach(g=>{const b=document.createElement('button');b.className='chip';b.textContent=g==='India'?'India · ISRO':g;b.dataset.g=g;b.onclick=()=>{state.group=g;syncGroups();renderSatList();renderCoverage();};gEl.appendChild(b);});
+function syncGroups(){[...gEl.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===state.group?'true':'false'));}
+const inGroup=s=>state.group==='All'||s.grp===state.group;
+const satList=$('satList');
+function renderSatList(){
+  satList.innerHTML='';
+  SATS.filter(inGroup).forEach(s=>{
+    const b=document.createElement('button'); b.className='sat'; b.dataset.id=s.id;
+    b.setAttribute('aria-pressed',s===state.sat?'true':'false');
+    b.innerHTML=`<span class="dot" style="background:${s.color}"></span><b>${s.name}</b><span class="tag ${s.sensor==='sar'?'sar':''}">${s.sensor==='sar'?'SAR':(s.gsd<1?s.gsd+' m':s.gsd+' m')}</span><span class="meta">${s.op} · ${s.grp} · ${s.alt} km</span>`;
+    b.onclick=()=>selectSat(s); satList.appendChild(b);
+  });
+  $('satCount').textContent=SATS.filter(inGroup).length+' of '+SATS.length;
+}
+const speeds=$('speeds');
+SPEEDS.forEach(v=>{const b=document.createElement('button');b.textContent=v+'×';b.dataset.v=v;b.onclick=()=>{state.speed=v;syncSpeeds();};speeds.appendChild(b);});
+function syncSpeeds(){[...speeds.children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===state.speed?'true':'false'));}
+$('play').onclick=()=>{state.playing=!state.playing;$('play').textContent=state.playing?'Pause':'Play';};
+$('nextPass').onclick=()=>jumpNext(false);
+$('nowBtn').onclick=()=>{state.simT=Date.now();state.speed=1;syncSpeeds();computeAll();};
+[...$('views').children].forEach(b=>b.onclick=()=>setView(b.dataset.v));
+function setView(v){state.view=v;[...$('views').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v?'true':'false'));}
+const ZMAX=900;
+$('zin').onclick=()=>state.zoom=Math.min(ZMAX,state.zoom*1.6);
+$('zout').onclick=()=>state.zoom=Math.max(.8,state.zoom/1.6);
+$('zglobe').onclick=()=>state.zoom=1;
+$('fitBtn').onclick=fitAOI;
+function fitAOI(){ const a=Math.max(state.aoi.r,3/RE)*2.4; state.zoom=Math.max(1,Math.min(ZMAX,.34/Math.sin(Math.min(a,1.2)))); setView('target'); }
+$('tNight').onchange=e=>state.night=e.target.checked;
+$('tOthers').onchange=e=>state.others=e.target.checked;
+$('tSlow').onchange=e=>state.slow=e.target.checked;
+[...$('logTabs').children].forEach(b=>b.onclick=()=>{state.logTab=b.dataset.k;[...$('logTabs').children].forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));renderLog();});
+
+// AOI controls
+const sizeIn=$('aoiSize');
+sizeIn.oninput=()=>{state.sizeKm=+sizeIn.value;$('aoiSizeOut').textContent=state.sizeKm+' km';};
+sizeIn.onchange=()=>{ if(state.aoi.box) setAOI({name:state.aoi.name,sub:state.aoi.sub,lat:state.aoi.lat,lon:state.aoi.lon,city:state.aoi.city}); };
+$('goLL').onclick=()=>{const la=+$('inLat').value, lo=+$('inLon').value; if(!isFinite(la)||!isFinite(lo)||Math.abs(la)>85||Math.abs(lo)>180){$('inLat').focus();return;}
+  setAOI({name:'Custom point',lat:la,lon:lo}); fitAOI();};
+const q=$('q'), res=$('results'); let hl=0, matches=[];
+function showResults(){
+  const v=q.value.trim().toLowerCase(); if(!v){res.hidden=true;return;}
+  matches=CITIES.filter(c=>c[0].toLowerCase().includes(v)||c[1].toLowerCase().includes(v)).slice(0,12);
+  if(!matches.length){res.innerHTML='<p class="hint" style="padding:6px 8px">No match. Enter lat/lon below or tap the globe.</p>';res.hidden=false;return;}
+  hl=0; res.innerHTML=''; matches.forEach((c,i)=>{const b=document.createElement('button');b.innerHTML=`${c[0]}<span>${c[1]}</span>`;if(i===0)b.className='hl';b.onmousedown=e=>{e.preventDefault();pickCity(c);};res.appendChild(b);});
+  res.hidden=false;
+}
+function pickCity(c){q.value=c[0];res.hidden=true;setAOI({name:c[0],sub:c[1],lat:c[2],lon:c[3],city:c[4]});fitAOI();}
+q.oninput=showResults; q.onblur=()=>setTimeout(()=>res.hidden=true,150);
+q.onkeydown=e=>{ if(res.hidden) return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();hl=(hl+(e.key==='ArrowDown'?1:-1)+matches.length)%matches.length;[...res.children].forEach((b,i)=>b.className=i===hl?'hl':'');}
+  if(e.key==='Enter'&&matches[hl]) pickCity(matches[hl]); if(e.key==='Escape') res.hidden=true; };
+// polygon drawing
+$('drawBtn').onclick=()=>{ state.drawing=[]; $('drawbar').hidden=false; cv.classList.add('drawing'); setView('free'); updDraw(); };
+$('undoPt').onclick=()=>{state.drawing.pop();updDraw();};
+$('cancelPoly').onclick=endDraw;
+$('finishPoly').onclick=finishDraw;
+function updDraw(){const n=state.drawing.length;$('drawInfo').textContent=n<3?`Tap the globe to add corners (${n}/3 min)`:`${n} corners · double-tap or Finish`;$('finishPoly').disabled=n<3;}
+function endDraw(){state.drawing=null;$('drawbar').hidden=true;cv.classList.remove('drawing');}
+function finishDraw(){ if(!state.drawing||state.drawing.length<3)return; const ring=state.drawing.slice(); endDraw();
+  const c=d3.geoCentroid(polyFeature(ring)); setAOI({name:'Drawn AOI',lat:c[1],lon:c[0],ring}); setView('target'); }
+
+function selectSat(s){
+  state.sat=s; state.scene=null; state.sceneKey='';
+  [...satList.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===s.id?'true':'false'));
+  $('specName').textContent=s.name;
+  const ltd=((s.ltanAsc+12)%24), hh=Math.floor(ltd), mm=Math.round((ltd-hh)*60);
+  $('spec').innerHTML=[
+    ['Operator',s.op+' · '+s.grp],['Altitude',s.alt+' km'],['Inclination',s.inc.toFixed(2)+'°'],
+    ['Period',s.period.toFixed(1)+' min'],['Desc. node (solar)',String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')],
+    ['Sensor',s.sensor==='sar'?'Radar (SAR), day & night':'Optical, daylight only'],['Resolution',s.gsdLabel],['Swath',s.swath.toLocaleString('en-GB')+' km'],
+    ['Pointing',s.maxOff?('±'+s.maxOff+'° off-nadir'):'Nadir only'],['Access reach','±'+Math.round(s.reachKm).toLocaleString('en-GB')+' km']
+  ].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
+  $('logSat').textContent=s.name;
+  renderCoverage(); renderLog();
+}
+function goPass(p){ if(p.sat!==state.sat) selectSat(p.sat); state.simT=p.t-330000; prevSim=state.simT; setView('target'); if(state.speed>60){state.speed=60;syncSpeeds();} }
+function jumpNext(anySat){
+  const after=state.simT+30000;
+  let p=(state.sat.passes||[]).find(p=>p.t>after&&p.ok);
+  if(!p||anySat||!inGroup(state.sat)) p=state.all.filter(x=>x.t>after&&x.ok&&inGroup(x.sat)).sort((a,b)=>a.t-b.t)[0]||p;
+  if(!p){computeAll();return;}
+  goPass(p);
+}
+
+/* ---------- coverage table with 60-day strips ---------- */
+function drawStrip(c,passes,t){
+  const w=200,h=32;c.width=w;c.height=h;const g=c.getContext('2d');
+  g.strokeStyle='rgba(125,143,161,.35)';g.lineWidth=2;g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();
+  for(let d=-30;d<=30;d+=10){const x=(d+30)/60*w;g.fillStyle='rgba(125,143,161,.5)';g.fillRect(x-.5,h/2-4,1,8);}
+  passes.forEach(p=>{const x=((p.t-t)/DAY+30)/60*w; if(x<0||x>w)return; g.beginPath();g.arc(x,h/2,3.4,0,7);
+    if(p.ok){g.fillStyle=p.t<t?'rgba(159,198,255,.85)':C.sand;g.fill();}else{g.strokeStyle='rgba(229,140,118,.8)';g.lineWidth=1.3;g.stroke();}});
+  g.fillStyle=C.fg;g.fillRect(w/2-1,2,2,h-4);
+}
+function renderCoverage(){
+  const t=state.simT, body=$('covBody'); body.innerHTML='';
+  const rows=SATS.filter(inGroup).map(s=>{const ps=s.passes||[];const nx=ps.find(p=>p.t>t&&p.ok);const n30=ps.filter(p=>p.t>t&&p.t<t+WIN&&p.ok).length;return{s,ps,nx,n30};})
+    .sort((a,b)=>(a.nx?a.nx.t:Infinity)-(b.nx?b.nx.t:Infinity));
+  let tot=0;
+  rows.forEach(r=>{ tot+=r.n30;
+    const tr=document.createElement('tr');tr.className='row'+(r.s===state.sat?' sel':'');tr.tabIndex=0;
+    tr.innerHTML=`<td class="nm"><i style="background:${r.s.color}"></i>${r.s.name}</td><td>${r.nx?fmtShort.format(r.nx.t):'—'}</td><td><canvas></canvas></td><td>${r.n30}</td>`;
+    drawStrip(tr.querySelector('canvas'),r.ps,t);
+    const go=()=>selectSat(r.s); tr.onclick=go; tr.onkeydown=e=>{if(e.key==='Enter')go();};
+    body.appendChild(tr);
+  });
+  $('covSummary').textContent=`${tot} chances · 30 d`;
+}
+function renderLog(){
+  const t=state.simT, body=$('passBody'); body.innerHTML='';
+  const ps=selPasses();
+  const list= state.logTab==='next' ? ps.filter(p=>p.t>t-60000&&p.t<t+WIN) : ps.filter(p=>p.t<=t-60000&&p.t>t-WIN).reverse();
+  [...$('logTabs').children].forEach(b=>{const k=b.dataset.k;const n=k==='next'?ps.filter(p=>p.t>t-60000&&p.t<t+WIN).length:ps.filter(p=>p.t<=t-60000&&p.t>t-WIN).length;b.textContent=(k==='next'?'Next 30 days':'Past 30 days')+' ('+n+')';});
+  if(!list.length){body.innerHTML=`<tr><td colspan="4" style="color:var(--muted);font-family:var(--f-body);white-space:normal">${state.sat.name} has no access to this AOI in that window. Try another satellite or a larger AOI.</td></tr>`;return;}
+  list.forEach(p=>{
+    const past=p.t<t;
+    const tr=document.createElement('tr');tr.className='row';tr.tabIndex=0;
+    const pill=past?(p.ok?'<span class="pill past">Imaged</span>':'<span class="pill no">Dark</span>'):(p.ok?'<span class="pill ok">Capture</span>':'<span class="pill no">Dark</span>');
+    tr.innerHTML=`<td>${fmtShort.format(p.t)}</td><td>${p.off.toFixed(1)}°</td><td>${p.sunEl.toFixed(0)}°</td><td>${pill}</td>`;
+    const go=()=>goPass(p); tr.onclick=go; tr.onkeydown=e=>{if(e.key==='Enter')go();};
+    body.appendChild(tr);
+  });
+}
+
+/* ---------- sound: morse beeps ---------- */
+let actx=null;
+const MORSE={A:'.-',B:'-...',C:'-.-.',D:'-..',E:'.',F:'..-.',G:'--.',H:'....',I:'..',J:'.---',K:'-.-',L:'.-..',M:'--',N:'-.',O:'---',P:'.--.',Q:'--.-',R:'.-.',S:'...',T:'-',U:'..-',V:'...-',W:'.--',X:'-..-',Y:'-.--',Z:'--..','0':'-----','1':'.----','2':'..---','3':'...--','4':'....-','5':'.....','6':'-....','7':'--...','8':'---..','9':'----.'};
+function tone(at,dur,freq,vol){const o=actx.createOscillator(),g=actx.createGain();o.type='sine';o.frequency.value=freq;
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(vol,at+.005);g.gain.setValueAtTime(vol,at+dur-.01);g.gain.linearRampToValueAtTime(0,at+dur);
+  o.connect(g).connect(actx.destination);o.start(at);o.stop(at+dur+.02);}
+let morseTimer=null;
+function playMorse(text,freq=760){
+  const code=text.toUpperCase().split('').map(ch=>ch===' '?'/':(MORSE[ch]||'')).join(' ');
+  const m=$('morse'); m.textContent=text.toUpperCase()+'  '+code.replace(/\./g,'·').replace(/-/g,'−'); m.hidden=false;
+  clearTimeout(morseTimer); morseTimer=setTimeout(()=>m.hidden=true,3500);
+  if(!state.sound||!actx) return;
+  const u=.07; let t=actx.currentTime+.03;
+  for(const ch of text.toUpperCase()){ if(ch===' '){t+=u*4;continue;} const c=MORSE[ch]; if(!c) continue;
+    for(const s of c){ const d=s==='.'?u:u*3; tone(t,d,freq,.12); t+=d+u; } t+=u*2; }
+}
+function pip(freq){ if(state.sound&&actx) tone(actx.currentTime+.01,.05,freq,.07); }
+$('soundBtn').onclick=()=>{
+  state.sound=!state.sound;
+  if(state.sound){ try{ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); }catch(e){ state.sound=false; } }
+  $('soundBtn').textContent=state.sound?'Sound on':'Sound off'; $('soundBtn').setAttribute('aria-pressed',state.sound); $('soundBtn').classList.toggle('on',state.sound);
+  if(state.sound) playMorse('R');
+};
+
+/* ---------- canvas ---------- */
+const cv=$('globe'), ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+const stars=Array.from({length:260},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.1+.2,a:Math.random()*.6+.15}));
+function resize(){const r=$('globeWrap').getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=Math.max(1,W*DPR);cv.height=Math.max(1,H*DPR);}
+new ResizeObserver(resize).observe($('globeWrap'));
+const proj=d3.geoOrthographic().clipAngle(90).precision(.3);
+const path=d3.geoPath(proj,ctx);
+
+/* pointer: drag rotates (pinch zooms), tap sets AOI or adds a polygon corner */
+const pts=new Map(); let drag=null, pinch=null, lastTap=0;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:state.zoom};drag=null;}
+  else drag={x:e.clientX,y:e.clientY,r:[...state.rot],moved:false};});
+cv.addEventListener('pointermove',e=>{ if(!pts.has(e.pointerId))return; pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&pts.size===2){const [a,b]=[...pts.values()];state.zoom=Math.max(.8,Math.min(ZMAX,pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d));return;}
+  if(!drag)return; const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.hypot(dx,dy)>5){drag.moved=true;if(state.view!=='free')setView('free');}
+  if(drag.moved){const k=R2D/proj.scale()*0.95;state.rot=[drag.r[0]+dx*k,Math.max(-89,Math.min(89,drag.r[1]-dy*k))];}});
+function endPtr(e){
+  pts.delete(e.pointerId); if(pts.size<2) pinch=null;
+  if(drag&&!drag.moved&&e.type==='pointerup'){ const r=cv.getBoundingClientRect(); const ll=proj.invert([e.clientX-r.left,e.clientY-r.top]);
+    if(ll&&d3.geoDistance(ll,center())<Math.PI/2){
+      const now=performance.now();
+      if(state.drawing){ if(now-lastTap<320&&state.drawing.length>=3){finishDraw();} else {state.drawing.push([ll[0],ll[1]]);updDraw();} lastTap=now; }
+      else { setAOI({name:'Pinned point',lat:ll[1],lon:ll[0]}); setView('target'); }
+    }}
+  drag=null;
+}
+cv.addEventListener('pointerup',endPtr); cv.addEventListener('pointercancel',endPtr);
+cv.addEventListener('wheel',e=>{e.preventDefault();state.zoom=Math.max(.8,Math.min(ZMAX,state.zoom*Math.exp(-e.deltaY*.0018)));},{passive:false});
+window.addEventListener('keydown',e=>{ if(e.key==='Escape'&&state.drawing) endDraw(); });
+
+/* ---------- drawing helpers ---------- */
+function footprint(c,brg,hx,hy){
+  const f=dest(c.lat,c.lon,brg,hy), b=dest(c.lat,c.lon,brg+180,hy);
+  return [dest(f.lat,f.lon,brg-90,hx),dest(f.lat,f.lon,brg+90,hx),dest(b.lat,b.lon,brg+90,hx),dest(b.lat,b.lon,brg-90,hx)];
+}
+const fpPoly=pts=>polyFeature(pts.map(p=>[p.lon,p.lat]));
+function trackBearing(s,t){const a=satPos(s,t),b=satPos(s,t+8000);return bearing(a.lat,a.lon,b.lat,b.lon);}
+function center(){const r=proj.rotate();return[-r[0],-r[1]];}
+function altPoint(lat,lon,alt){
+  const k=1+alt/RE, s=proj.scale(), tr=proj.translate();
+  const rot=d3.geoRotation(proj.rotate())([lon,lat]); const L=rot[0]*D2R,P=rot[1]*D2R;
+  const x=Math.cos(P)*Math.sin(L), y=Math.sin(P), z=Math.cos(P)*Math.cos(L);
+  if(z<0 && k*Math.hypot(x,y)<1) return null;
+  return [tr[0]+s*k*x, tr[1]-s*k*y, z];
+}
+function vis(lat,lon){return d3.geoDistance([lon,lat],center())<Math.PI/2-0.001;}
+function lonOverlap(a0,a1,c,dl){ if(dl>=180||a1-a0>300) return true; for(const sh of [-360,0,360]){ if(a0+sh<=c+dl && a1+sh>=c-dl) return true; } return false; }
+function inView(b,c,rho){ if(b[3]<c[1]-rho||b[1]>c[1]+rho) return false; const cl=Math.cos(Math.min(89,Math.abs(c[1])+rho)*D2R); return lonOverlap(b[0],b[2],c[0],cl<.02?180:rho/cl); }
+
+/* ---------- synthetic scene ---------- */
+function hash(x,y){let h=(x|0)*374761393+(y|0)*668265263;h=(h^(h>>>13))*1274126177;return((h^(h>>>16))>>>0)/4294967295;}
+function vnoise(x,y){const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  const a=hash(xi,yi),b=hash(xi+1,yi),c=hash(xi,yi+1),d=hash(xi+1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+function fbm(x,y){let s=0,a=.5,f=1;for(let i=0;i<4;i++){s+=a*vnoise(x*f,y*f);f*=2.03;a*=.5;}return s;}
+function biome(lat,lon){
+  const A=Math.abs(lat);
+  if(A>66||(lat>60&&lon>-75&&lon<-10)) return 'snow';
+  if((lat>14&&lat<34&&lon>-18&&lon<62)||(lat>-31&&lat<-19&&lon>118&&lon<142)||(lat>30&&lat<38&&lon>-118&&lon<-106)||(lat>-27&&lat<-18&&lon>-71&&lon<-68)||(lat>36&&lat<46&&lon>75&&lon<110)) return 'desert';
+  if(A<12) return 'tropic';
+  return 'temperate';
+}
+function makeScene(aoi,sat){
+  const N=200, ext=Math.max(Math.min(320,sat.swath), Math.min(320, aoi.r*RE*2.4), 6), G=32;
+  const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');const img=g.createImageData(N,N);
+  const kmLat=111.2, kmLon=111.2*Math.cos(aoi.lat*D2R), padD=ext/kmLat;
+  const vb=[aoi.lon-padD/Math.max(.05,Math.cos(aoi.lat*D2R)),aoi.lat-padD,aoi.lon+padD/Math.max(.05,Math.cos(aoi.lat*D2R)),aoi.lat+padD];
+  const ov=b=>!(b[2]<vb[0]||b[0]>vb[2]||b[3]<vb[1]||b[1]>vb[3]);
+  const inGulf=Math.abs(aoi.lat-25)<7&&Math.abs(aoi.lon-52)<11;
+  const near=inGulf?gulfFeats.filter(f=>ov(f.b)):land50.filter(p=>ov(p.b)).map(p=>p.g);
+  const lf=new Float32Array((G+1)*(G+1));
+  for(let j=0;j<=G;j++)for(let i=0;i<=G;i++){
+    const lon=aoi.lon+((i/G-.5)*ext)/kmLon, lat=aoi.lat+((.5-j/G)*ext)/kmLat;
+    let L=0; for(const f of near){ if(d3.geoContains(f,[lon,lat])){L=1;break;} } lf[j*(G+1)+i]=L;
+  }
+  const seed=(Math.abs(Math.round(aoi.lat*100))*7+Math.abs(Math.round(aoi.lon*100))*13)%1000;
+  const sar=sat.sensor==='sar', pxKm=ext/N, cityR=aoi.city||0, bio=biome(aoi.lat,aoi.lon);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+    const gx=x/N*G, gy=y/N*G, i0=Math.min(G-1,Math.floor(gx)), j0=Math.min(G-1,Math.floor(gy)), fx=gx-i0, fy=gy-j0;
+    const qv=(a,b)=>lf[b*(G+1)+a];
+    let l=qv(i0,j0)*(1-fx)*(1-fy)+qv(i0+1,j0)*fx*(1-fy)+qv(i0,j0+1)*(1-fx)*fy+qv(i0+1,j0+1)*fx*fy;
+    const kx=(x-N/2)*pxKm, ky=(y-N/2)*pxKm;
+    l+=(fbm(kx*.35+seed,ky*.35+seed)-.5)*.45;
+    const isLand=l>.5, coastD=Math.abs(l-.5), rk=Math.hypot(kx,ky), lonHere=aoi.lon+kx/kmLon;
+    const urban=isLand&&cityR>0&&rk<cityR*(.75+.5*fbm(kx*.1+3,ky*.1+9));
+    let r,gC,b;
+    if(sar){
+      const sp=Math.random()*.25;
+      let v=!isLand?.06+sp*.4:urban?.55+.4*hash(Math.floor((kx+500)/.6),Math.floor((ky+500)/.6)):.26+fbm(kx*.6,ky*.6)*.32;
+      if(urban&&(((kx%1.4+1.4)%1.4<.1)||((ky%1.4+1.4)%1.4<.1))) v=.12;
+      v=Math.min(1,v+sp*.5); r=gC=b=v*235;
+    } else if(!isLand){
+      const sh=Math.min(1,coastD*6); r=30+(1-sh)*60; gC=95+(1-sh)*70; b=120+(1-sh)*40;
+      const w=fbm(kx*2,ky*2)*14; r+=w*.3; gC+=w*.5; b+=w*.6;
+    } else if(urban){
+      const bs=.16, hh=hash(Math.floor((kx+800)/bs),Math.floor((ky+800)/bs));
+      const road=((kx%1.1+1.1)%1.1<.06)||((ky%1.1+1.1)%1.1<.06);
+      if(road){r=72;gC=74;b=78;} else if(hh<.08){r=86;gC=124;b=70;} else {const v=140+hh*70+Math.random()*25;r=v;gC=v*.97;b=v*.92;}
+    } else if(bio==='desert'){
+      const dune=Math.sin((kx*.9+ky*.35)*2.4+fbm(kx*.25,ky*.25)*6)*.5+.5;
+      r=196+dune*28; gC=158+dune*24; b=104+dune*18;
+      if(inGulf&&lonHere>55.9&&aoi.lat<26.2){const m=fbm(kx*.8+40,ky*.8);r=110+m*60;gC=96+m*50;b=84+m*40;}
+      if(fbm(kx*.5+11,ky*.5+7)>.66){r=74;gC=112;b=58;}
+    } else if(bio==='snow'){
+      const m=fbm(kx*.5,ky*.5); r=215+m*35; gC=222+m*30; b=232+m*20; if(m<.35){r=110;gC=112;b=118;}
+    } else {
+      const fieldS=bio==='tropic'?3:.9; const hh=hash(Math.floor((kx+900)/fieldS),Math.floor((ky+900)/(fieldS*.7)));
+      const forest=fbm(kx*.3+5,ky*.3+2)>(bio==='tropic'?.38:.55);
+      if(forest){const m=fbm(kx*1.5,ky*1.5);r=38+m*30;gC=72+m*40;b=40+m*20;}
+      else {r=110+hh*70;gC=128+hh*50;b=70+hh*30; if(hh>.85){r=170;gC=150;b=110;}}
+    }
+    const o=(y*N+x)*4; img.data[o]=r;img.data[o+1]=gC;img.data[o+2]=b;img.data[o+3]=255;
+  }
+  g.putImageData(img,0,0);
+  // AOI outline in scene pixels
+  g.setLineDash([5,4]);g.strokeStyle='rgba(255,236,190,.95)';g.lineWidth=1.6;g.beginPath();
+  aoi.ring.forEach((p,i)=>{const X=N/2+((wrapLon(p[0]-aoi.lon))*kmLon)/pxKm, Y=N/2-((p[1]-aoi.lat)*kmLat)/pxKm; i?g.lineTo(X,Y):g.moveTo(X,Y);});
+  g.closePath();g.stroke();g.setLineDash([]);
+  return {canvas:c, ext};
+}
+
+/* ---------- sensor view ---------- */
+const sc=$('sensor'), sx=sc.getContext('2d');
+function drawSensor(info){
+  const w=sc.width,h=sc.height; sx.fillStyle='#05090D'; sx.fillRect(0,0,w,h);
+  const scene=state.scene, side=h-40, ox=(w-side)/2, oy=20;
+  if(scene&&(info.mode==='imaging'||info.mode==='done')){
+    const prog=info.mode==='done'?1:info.prog, rows=Math.max(1,Math.floor(scene.canvas.height*prog));
+    sx.drawImage(scene.canvas,0,0,scene.canvas.width,rows,ox,oy,side,side*rows/scene.canvas.height);
+    if(info.mode==='imaging'){const ly=oy+side*prog;sx.fillStyle='rgba(232,181,103,.9)';sx.fillRect(ox-6,ly-1,side+12,2);
+      const gr=sx.createLinearGradient(0,ly-26,0,ly);gr.addColorStop(0,'rgba(232,181,103,0)');gr.addColorStop(1,'rgba(232,181,103,.25)');sx.fillStyle=gr;sx.fillRect(ox,ly-26,side,26);}
+  } else {
+    for(let i=0;i<220;i++){sx.fillStyle=`rgba(125,143,161,${Math.random()*.25})`;sx.fillRect(ox+Math.random()*side,oy+Math.random()*side,2,2);}
+    sx.fillStyle=C.muted;sx.font='500 15px "IBM Plex Mono", monospace';sx.textAlign='center';
+    sx.fillText(info.mode==='slew'?'TARGET ACQUISITION':info.mode==='night'?'AOI IN DARKNESS':'STANDBY',w/2,h/2-6);
+    sx.font='13px "IBM Plex Mono", monospace';sx.fillText(info.sub||'',w/2,h/2+16);
+  }
+  sx.strokeStyle='rgba(220,229,236,.55)';sx.lineWidth=1.5;const L=18;
+  [[ox,oy,1,1],[ox+side,oy,-1,1],[ox,oy+side,1,-1],[ox+side,oy+side,-1,-1]].forEach(([x,y,a,b])=>{sx.beginPath();sx.moveTo(x+a*L,y);sx.lineTo(x,y);sx.lineTo(x,y+b*L);sx.stroke();});
+  sx.beginPath();sx.moveTo(w/2-8,h/2);sx.lineTo(w/2+8,h/2);sx.moveTo(w/2,h/2-8);sx.lineTo(w/2,h/2+8);sx.stroke();
+  sx.fillStyle='rgba(220,229,236,.75)';sx.font='12px "IBM Plex Mono", monospace';sx.textAlign='left';
+  sx.fillText(state.sat.name.toUpperCase()+' · '+(state.sat.sensor==='sar'?'SAR':'OPTICAL'),10,14);
+  sx.textAlign='right';sx.fillText(state.aoi.name.toUpperCase().slice(0,22),w-10,14);
+  sx.textAlign='left';sx.fillText(info.foot||'',10,h-6);
+  sx.textAlign='right';sx.fillText(scene?('SCENE '+Math.round(scene.ext)+' km'):'',w-10,h-6);
+}
+
+/* ---------- capture ---------- */
+function addCapture(p){
+  const s=state.sat, a=state.aoi;
+  if(!state.scene) state.scene=makeScene(a,s);
+  const brg=trackBearing(s,p.t), half=state.scene.ext/2;
+  state.captures.unshift({sat:s.name,aoi:a.name,t:p.t,off:p.off,sunEl:p.sunEl,gsd:s.gsd/Math.cos(p.off*D2R),poly:fpPoly(footprint(a,brg,half,half)),canvas:state.scene.canvas,ext:state.scene.ext,sar:s.sensor==='sar'});
+  if(state.captures.length>12) state.captures.pop();
+  renderGallery(); playMorse('OK',880);
+  const pt=proj([a.lon,a.lat]); const fl=$('flash');
+  if(pt){fl.style.setProperty('--fx',pt[0]+'px');fl.style.setProperty('--fy',pt[1]+'px');}
+  fl.classList.add('on'); setTimeout(()=>fl.classList.remove('on'),80);
+}
+function renderGallery(){
+  const g=$('gallery'); g.innerHTML=''; $('capCount').textContent=state.captures.length;
+  $('galleryEmpty').hidden=state.captures.length>0;
+  state.captures.forEach(c=>{
+    const d=document.createElement('div');d.className='cap';
+    const cc=document.createElement('canvas');cc.width=cc.height=200;cc.getContext('2d').drawImage(c.canvas,0,0);
+    const resn=c.sar?'SAR':(c.gsd<1?c.gsd.toFixed(2)+' m':c.gsd.toFixed(1)+' m');
+    const info=document.createElement('div');
+    info.innerHTML=`<b>${c.aoi}</b>${c.sat}<br>${fmtShort.format(c.t)}<br>${resn} · off ${c.off.toFixed(1)}°<br>${Math.round(c.ext)}×${Math.round(c.ext)} km${c.sar?'':' · sun '+c.sunEl.toFixed(0)+'°'}`;
+    d.append(cc,info); g.appendChild(d);
+  });
+}
+
+/* ---------- main loop ---------- */
+let prevSim=state.simT, lastFrame=performance.now(), uiTick=0, lastMode='idle', lastPip=0, lastTables=0, imgStart=0;
+function frame(now){
+  const dtReal=Math.min(.1,(now-lastFrame)/1000); lastFrame=now;
+  const s=state.sat, a=state.aoi;
+  if(Math.abs(state.simT-state.anchor)>20*DAY) computeAll();
+  const ps=selPasses(), near=ps.find(p=>Math.abs(p.t-state.simT)<90000);
+  let speed=state.speed;
+  if(state.playing&&state.slow&&near&&speed>5) speed=5;
+  if(state.playing) state.simT+=dtReal*1000*speed;
+  const t=state.simT;
+  for(const p of ps){ if(prevSim<p.t&&p.t<=t&&t-prevSim<3600000&&p.ok) addCapture(p); }
+  prevSim=t;
+
+  const sp=satPos(s,t), brg=trackBearing(s,t), g=gcd(sp.lat,sp.lon,a.lat,a.lon), sunA=sunElevAt(a.lat,a.lon,t);
+  const IMG=12000;
+  let mode='idle', prog=0;
+  if(near){ if(!near.ok) mode='night'; else if(t<near.t-IMG) mode='slew'; else if(t<=near.t+IMG){mode='imaging';prog=(t-(near.t-IMG))/(2*IMG);} else mode='done'; }
+  if(mode!=='idle'&&mode!=='night'&&state.sceneKey!==s.id+a.lat+a.lon+a.r){ state.scene=makeScene(a,s); state.sceneKey=s.id+a.lat+a.lon+a.r; }
+  if(mode!==lastMode){ if(mode==='imaging'){ playMorse('IMG'); imgStart=now; } lastMode=mode; }
+  if(mode==='slew'&&now-lastPip>Math.max(220,1100*(near.t-IMG-t)/80000)){ lastPip=now; pip(600+400*(1-Math.min(1,(near.t-t)/90000))); }
+  if(mode==='imaging'&&now-imgStart>1400&&now-lastPip>200){ lastPip=now; pip(1000); }
+
+  let want=null;
+  if(state.view==='target') want=[-a.lon,-a.lat]; else if(state.view==='sat') want=[-sp.lon,-sp.lat];
+  if(want){ const d0=((want[0]-state.rot[0]+540)%360)-180, k=Math.min(1,dtReal*3.2); state.rot=[state.rot[0]+d0*k,state.rot[1]+(want[1]-state.rot[1])*k]; }
+  proj.translate([W/2,H/2]).scale(Math.min(W,H)*.44*state.zoom).rotate([state.rot[0],state.rot[1],0]);
+  draw(t,sp,brg,mode,prog,near);
+  if(now-uiTick>120){ uiTick=now; updateHud(t,sp,g,mode,prog,near,sunA); }
+  if(now-lastTables>5000){ lastTables=now; renderCoverage(); renderLog(); }
+  requestAnimationFrame(frame);
+}
+
+function draw(t,sp,brg,mode,prog,near){
+  const s=state.sat, a=state.aoi, ps=proj.scale(), [cx,cy]=proj.translate(), z=state.zoom;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.fillStyle=C.bg; ctx.fillRect(0,0,W,H);
+  if(z<6){ for(const st of stars){ctx.globalAlpha=st.a;ctx.fillStyle='#cfe0ff';ctx.fillRect(st.x*W,st.y*H,st.r,st.r);} ctx.globalAlpha=1;
+    const atm=ctx.createRadialGradient(cx,cy,ps*.98,cx,cy,ps*1.09);atm.addColorStop(0,'rgba(120,170,230,.32)');atm.addColorStop(1,'rgba(120,170,230,0)');
+    ctx.fillStyle=atm;ctx.beginPath();ctx.arc(cx,cy,ps*1.09,0,7);ctx.fill(); }
+  const oc=ctx.createRadialGradient(cx-ps*.3,cy-ps*.35,ps*.1,cx,cy,ps); oc.addColorStop(0,'#173049'); oc.addColorStop(1,'#0C1A28');
+  ctx.fillStyle=oc;ctx.beginPath();path({type:'Sphere'});ctx.fill();
+  ctx.beginPath();path(z>25?graticule1:graticule10);ctx.strokeStyle='rgba(159,198,255,.07)';ctx.lineWidth=.7;ctx.stroke();
+  // land: coarse when zoomed out, 1:50M with view culling when zoomed in
+  const c=center(), rho=Math.min(90,Math.asin(Math.min(1,Math.hypot(W,H)/2/ps))*R2D)+3;
+  if(z<2.2){ ctx.beginPath();path(land110);ctx.fillStyle='#2A3540';ctx.fill(); ctx.beginPath();path(borders110);ctx.strokeStyle='rgba(220,229,236,.16)';ctx.lineWidth=.6;ctx.stroke(); }
+  else {
+    ctx.beginPath(); for(const p of land50) if(inView(p.b,c,rho)) path(p.g); ctx.fillStyle='#2A3540'; ctx.fill();
+    ctx.beginPath(); for(const f of gulfFeats) if(inView(f.b,c,rho)) path(f); ctx.fillStyle='#2E3944'; ctx.fill();
+    ctx.beginPath(); for(const l of border50) if(inView(l.b,c,rho)) path(l.g); ctx.strokeStyle='rgba(220,229,236,.2)'; ctx.lineWidth=.7; ctx.stroke();
+  }
+  if(state.night){ const ss=subsolar(t), anti=[wrapLon(ss.lon+180),-ss.lat];
+    [[90,.42],[84,.12],[78,.1]].forEach(([r,al])=>{ctx.beginPath();path(d3.geoCircle().center(anti).radius(r)());ctx.fillStyle=`rgba(2,5,10,${al})`;ctx.fill();}); }
+  // AOI
+  ctx.beginPath();path(a.poly);ctx.fillStyle='rgba(232,181,103,.14)';ctx.fill();ctx.setLineDash([6,4]);ctx.strokeStyle=C.sand;ctx.lineWidth=1.6;ctx.stroke();ctx.setLineDash([]);
+  if(vis(a.lat,a.lon)){ const q=proj([a.lon,a.lat]); const rr=12+4*Math.sin(t/900);
+    ctx.strokeStyle='rgba(232,181,103,.8)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(q[0],q[1],rr,0,7);ctx.stroke();
+    ctx.fillStyle=C.sand;ctx.beginPath();ctx.arc(q[0],q[1],3,0,7);ctx.fill();
+    ctx.font='600 12.5px "IBM Plex Sans", sans-serif';ctx.fillText(a.name,q[0]+10,q[1]-10);
+    ctx.beginPath();path(d3.geoCircle().center([a.lon,a.lat]).radius((s.reach+a.r)*R2D)());ctx.strokeStyle='rgba(232,181,103,.22)';ctx.setLineDash([2,4]);ctx.stroke();ctx.setLineDash([]); }
+  // polygon being drawn
+  if(state.drawing&&state.drawing.length){ const dpts=state.drawing.map(p=>proj(p)).filter(Boolean);
+    ctx.strokeStyle=C.sand;ctx.lineWidth=1.6;ctx.beginPath();dpts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
+    dpts.forEach(p=>{ctx.fillStyle=C.bg;ctx.beginPath();ctx.arc(p[0],p[1],4.5,0,7);ctx.fill();ctx.strokeStyle=C.sand;ctx.stroke();}); }
+  state.captures.forEach(cp=>{ctx.beginPath();path(cp.poly);ctx.fillStyle='rgba(232,181,103,.2)';ctx.fill();ctx.strokeStyle=C.sand;ctx.lineWidth=1.1;ctx.stroke();});
+
+  if(state.others) SATS.forEach(o=>{ if(o===s) return; const p=satPos(o,t); const q=altPoint(p.lat,p.lon,o.alt); if(!q||q[0]<-20||q[0]>W+20||q[1]<-20||q[1]>H+20) return;
+    ctx.fillStyle=o.color;ctx.globalAlpha=.8;ctx.beginPath();ctx.arc(q[0],q[1],2.6,0,7);ctx.fill();ctx.globalAlpha=1;
+    if(z>1.5){ctx.fillStyle='rgba(220,229,236,.6)';ctx.font='11px "IBM Plex Sans", sans-serif';ctx.fillText(o.name,q[0]+6,q[1]+4);} });
+
+  // swath / reach corridor
+  const half=s.swath/2, stepT=20000, pts=[];
+  for(let k=-30;k<=30;k++){const tt=t+k*stepT;const p=satPos(s,tt);p.b=trackBearing(s,tt);pts.push(p);}
+  const offLine=(arr,km,sg)=>arr.map(p=>{const d=dest(p.lat,p.lon,p.b+90*sg,km);return[d.lon,d.lat];});
+  if(s.maxOff===0){
+    const past=pts.slice(0,31);
+    for(let k=0;k<past.length-1;k++){const p0=past[k],p1=past[k+1];
+      ctx.beginPath();path(fpPoly([dest(p0.lat,p0.lon,p0.b-90,half),dest(p1.lat,p1.lon,p1.b-90,half),dest(p1.lat,p1.lon,p1.b+90,half),dest(p0.lat,p0.lon,p0.b+90,half)]));ctx.fillStyle='rgba(159,198,255,.12)';ctx.fill();}
+    ctx.strokeStyle='rgba(159,198,255,.5)';ctx.lineWidth=1;[-1,1].forEach(sg=>{ctx.beginPath();path({type:'LineString',coordinates:offLine(past,half,sg)});ctx.stroke();});
+    ctx.setLineDash([3,4]);ctx.strokeStyle='rgba(159,198,255,.28)';[-1,1].forEach(sg=>{ctx.beginPath();path({type:'LineString',coordinates:offLine(pts.slice(30),half,sg)});ctx.stroke();});ctx.setLineDash([]);
+  } else {
+    ctx.setLineDash([2,5]);ctx.strokeStyle='rgba(159,198,255,.35)';ctx.lineWidth=1;
+    [-1,1].forEach(sg=>{ctx.beginPath();path({type:'LineString',coordinates:offLine(pts.slice(18,52),s.reachKm,sg)});ctx.stroke();});ctx.setLineDash([]);
+  }
+  const tr=k0=>{const arr=[];for(let k=0;k<=90;k++){const p=satPos(s,t+(k0+k)*30000);arr.push([p.lon,p.lat]);}return arr;};
+  ctx.beginPath();path({type:'LineString',coordinates:tr(-90)});ctx.strokeStyle=C.sand;ctx.lineWidth=2;ctx.stroke();
+  ctx.setLineDash([6,6]);ctx.beginPath();path({type:'LineString',coordinates:tr(0)});ctx.strokeStyle='rgba(232,181,103,.7)';ctx.lineWidth=1.6;ctx.stroke();ctx.setLineDash([]);
+
+  // footprint + cone
+  const S=altPoint(sp.lat,sp.lon,s.alt);
+  const pointing=(mode==='slew'||mode==='imaging'||mode==='done')&&s.maxOff>0;
+  let fpC=sp, hx=Math.max(3,half), hy=Math.max(3,half);
+  if(pointing) fpC=a; else if(s.maxOff===0){ hy=Math.max(1.5,half*.05); }
+  const corners=footprint(fpC,brg,hx,hy), active=mode==='imaging', beam=active?'232,181,103':'159,198,255';
+  if(S){
+    const cs=corners.map(q=>vis(q.lat,q.lon)?proj([q.lon,q.lat]):null);
+    if(cs.every(Boolean)){
+      ctx.fillStyle=`rgba(${beam},${active?.22:.1})`;
+      for(let k=0;k<4;k++){const p0=cs[k],p1=cs[(k+1)%4];ctx.beginPath();ctx.moveTo(S[0],S[1]);ctx.lineTo(p0[0],p0[1]);ctx.lineTo(p1[0],p1[1]);ctx.closePath();ctx.fill();}
+      ctx.strokeStyle=`rgba(${beam},${active?.8:.45})`;ctx.lineWidth=.8;cs.forEach(q=>{ctx.beginPath();ctx.moveTo(S[0],S[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();});
+    }
+    if(mode==='slew'&&vis(a.lat,a.lon)){const q=proj([a.lon,a.lat]);ctx.setLineDash([4,4]);ctx.strokeStyle='rgba(159,198,255,.7)';ctx.beginPath();ctx.moveTo(S[0],S[1]);ctx.lineTo(q[0],q[1]);ctx.stroke();ctx.setLineDash([]);}
+  }
+  ctx.beginPath();path(fpPoly(corners));ctx.fillStyle=`rgba(${beam},${active?.4:.18})`;ctx.fill();ctx.strokeStyle=`rgb(${beam})`;ctx.lineWidth=1.4;ctx.stroke();
+  if(active&&s.maxOff>0){ const along=hy*(1-2*prog), cc=dest(a.lat,a.lon,brg,along), p0=dest(cc.lat,cc.lon,brg-90,hx), p1=dest(cc.lat,cc.lon,brg+90,hx);
+    if(vis(p0.lat,p0.lon)&&vis(p1.lat,p1.lon)){const A=proj([p0.lon,p0.lat]),B=proj([p1.lon,p1.lat]);ctx.strokeStyle='#fff3d6';ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(A[0],A[1]);ctx.lineTo(B[0],B[1]);ctx.stroke();} }
+  if(vis(sp.lat,sp.lon)){const q=proj([sp.lon,sp.lat]);ctx.fillStyle='rgba(232,181,103,.9)';ctx.beginPath();ctx.arc(q[0],q[1],2.2,0,7);ctx.fill();
+    if(S){ctx.strokeStyle='rgba(232,181,103,.35)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(q[0],q[1]);ctx.lineTo(S[0],S[1]);ctx.stroke();}}
+  if(S){
+    const n2=satPos(s,t+20000), S2=altPoint(n2.lat,n2.lon,s.alt)||[S[0]+1,S[1]], ang=Math.atan2(S2[1]-S[1],S2[0]-S[0]), sz=Math.min(2,.8+Math.log(z+1)*.3);
+    const halo=ctx.createRadialGradient(S[0],S[1],0,S[0],S[1],22*sz);halo.addColorStop(0,`rgba(${beam},.35)`);halo.addColorStop(1,`rgba(${beam},0)`);
+    ctx.fillStyle=halo;ctx.beginPath();ctx.arc(S[0],S[1],22*sz,0,7);ctx.fill();
+    ctx.save();ctx.translate(S[0],S[1]);ctx.rotate(ang);ctx.scale(sz,sz);
+    ctx.fillStyle='#3d5b85';ctx.strokeStyle='#9FC6FF';ctx.lineWidth=.8;
+    [-1,1].forEach(sg=>{ctx.fillRect(-4,sg*5,8,sg*13);ctx.strokeRect(-4,sg*5,8,sg*13);for(let k=1;k<4;k++){ctx.beginPath();ctx.moveTo(-4,sg*(5+k*3.25));ctx.lineTo(4,sg*(5+k*3.25));ctx.stroke();}});
+    ctx.fillStyle=C.sand;ctx.fillRect(-6,-4.5,12,9);ctx.fillStyle='#1b1408';ctx.fillRect(3,-2,3,4);ctx.restore();
+    ctx.font='600 13px "Saira Semi Condensed", sans-serif';ctx.fillStyle=C.fg;ctx.fillText(s.name,S[0]+14*sz,S[1]-12*sz);
+  } else if(z>3){ // satellite off-screen or behind: edge arrow
+    const q=proj([sp.lon,sp.lat]); if(!q){ctx.font='12px "IBM Plex Mono", monospace';ctx.fillStyle=C.muted;ctx.fillText(s.name+' is below the horizon',16,H-38);}
+  }
+}
+
+function fmtDur(ms){ if(ms<120000) return Math.max(0,Math.round(ms/1000))+' s'; const m=Math.round(ms/60000); if(m<60) return m+' min'; const h=Math.floor(m/60); if(h<48) return h+' h '+String(m%60).padStart(2,'0')+' m'; return Math.floor(h/24)+' d '+(h%24)+' h'; }
+function solar(t,lon){const m=((t/60000+lon*4)%1440+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(Math.floor(m%60)).padStart(2,'0');}
+function updateHud(t,sp,g,mode,prog,near,sunA){
+  const s=state.sat, a=state.aoi;
+  $('simClock').textContent=fmtLong.format(t); $('utcClock').textContent=fmtUTC.format(t);
+  $('aoiSolar').textContent='solar '+solar(t,a.lon);
+  const nx=selPasses().find(p=>p.t>t&&p.ok);
+  $('countdown').textContent=mode==='imaging'?'Imaging now':nx?('in '+fmtDur(nx.t-t)):'none in 30 d';
+  $('status').className='status '+(mode==='imaging'?'img':mode==='slew'?'slew':mode==='night'?'night':'');
+  const gEff=Math.max(0,g-a.r*.5), off=offNadir(s,gEff);
+  $('statusText').textContent={imaging:`Imaging ${a.name} · ${Math.round(prog*100)}% · off-nadir ${off.toFixed(1)}°`,
+    slew:`${s.maxOff?'Slewing to':'Approaching'} ${a.name} · ${Math.round(g*RE)} km away`, done:`Scene of ${a.name} captured`,
+    night:`Over ${a.name} but it is dark there`, idle:nx?`${s.name}: next daylight pass over ${a.name} in ${fmtDur(nx.t-t)}`:`${s.name} has no imaging pass over ${a.name} in 30 days`}[mode];
+  $('sensorMode').textContent={imaging:'recording',slew:'tasked',done:'scene stored',night:'dark',idle:'standby'}[mode];
+  $('zl').textContent='×'+(state.zoom<10?state.zoom.toFixed(1):Math.round(state.zoom));
+  $('tele').innerHTML=[
+    ['Lat',Math.abs(sp.lat).toFixed(2)+'°'+(sp.lat>=0?'N':'S')],['Lon',Math.abs(sp.lon).toFixed(2)+'°'+(sp.lon>=0?'E':'W')],['Alt',s.alt+' km'],
+    ['Velocity',s.vel.toFixed(2)+' km/s'],['Pass',sp.asc?'Ascending':'Descending'],['Sub-sat',sunElevAt(sp.lat,sp.lon,t)>0?'Day':'Night'],
+    ['Range to AOI',Math.round(g*RE).toLocaleString('en-GB')+' km'],['Off-nadir',g<Math.PI/2?off.toFixed(1)+'°':'—'],['AOI sun',sunA.toFixed(0)+'°']
+  ].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
+  const sub=mode==='slew'?`closest approach in ${Math.max(0,Math.round((near.t-t)/1000))} s`:mode==='night'?`sun ${sunA.toFixed(0)}° · optical needs >10°`:nx?`next pass ${fmtShort.format(nx.t)}`:'';
+  drawSensor({mode,prog,sub,foot:mode==='imaging'||mode==='done'?(s.sensor==='sar'?`${s.gsdLabel} · OFF ${off.toFixed(1)}°`:`GSD ${(s.gsd/Math.cos(off*D2R)).toFixed(s.gsd<1?2:1)} m · OFF ${off.toFixed(1)}°`):`ALT ${s.alt} KM`});
+}
+
+/* ---------- boot ---------- */
+resize(); syncSpeeds(); syncGroups(); renderSatList(); renderGallery();
+setAOI({name:'Dubai',sub:'UAE',lat:25.204,lon:55.271,city:18});
+selectSat(SATS[0]);
+const first=state.all.filter(p=>p.t>realStart+60000&&p.ok&&p.sat.grp==='UAE')[0]||state.all.find(p=>p.t>realStart+60000&&p.ok);
+if(first){ selectSat(first.sat); goPass(first); }
+state.rot=[-state.aoi.lon,-state.aoi.lat]; state.zoom=5;
+renderSatList();
+requestAnimationFrame(frame);
+})();
+</script>
