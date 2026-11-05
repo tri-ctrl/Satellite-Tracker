@@ -1,6 +1,6 @@
 # Satellite Imaging Tracker — Geo Imaging Tracker:
 
-[https://iridescent-torte-0e93af.netlify.app/](https://trilebyte-sattracker.netlify.app/)
+https://sattrackin.netlify.app/
 
 An interactive, single-page portal that shows how Earth-observation satellites image a place on the ground. Pick any location in the world, define an Area of Interest (AOI), and watch a satellite fly over, point its sensor and capture a scene.
 
