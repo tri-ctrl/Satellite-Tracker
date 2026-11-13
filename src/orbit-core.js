@@ -29,7 +29,7 @@ const SATS = [
   { id: 'alos4', name: 'ALOS-4', op: 'JAXA', grp: 'Asia', alt: 628, inc: 97.9, ltanAsc: 24.0, swath: 200, gsd: 3, gsdLabel: '3 m L-band SAR', maxOff: 0, sensor: 'sar' },
   { id: 'tsx', name: 'TerraSAR-X', op: 'DLR', grp: 'Europe', alt: 514, inc: 97.4, ltanAsc: 18.0, swath: 30, gsd: 1, gsdLabel: '1 m X-band SAR', maxOff: 0, sensor: 'sar' }
 ];
-const GROUP_COLORS = { UAE: '#E8B567', India: '#F2A65A', Europe: '#8FD6B0', USA: '#9FC6FF', Asia: '#C9A6F2' };
+const GROUP_COLORS = { UAE: '#E8B567', India: '#F2A65A', Europe: '#8FD6B0', USA: '#9FC6FF', Asia: '#C9A6F2', Custom: '#79CDD7' };
 
 function julian(t) { return t / 86400000 + 2440587.5; }
 function gmst(t) { const d = julian(t) - 2451545; return (((280.46061837 + 360.98564736629 * d) % 360) + 360) % 360; }
