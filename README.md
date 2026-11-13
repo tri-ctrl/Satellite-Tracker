@@ -4,7 +4,7 @@ https://sattrackin.netlify.app/
 
 An interactive, single-page portal that shows how Earth-observation satellites image a place on the ground. Pick any location in the world, define an Area of Interest (AOI), and watch a satellite fly over, point its sensor and capture a scene.
 
-Open `index.html` in a browser. No build step or server is needed.
+Open `index.html` in a browser. 
 
 ## Features
 
