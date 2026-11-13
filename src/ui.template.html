@@ -15,7 +15,7 @@ html,body{height:100%}
 [hidden]{display:none!important}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45;overflow:hidden}
 *{box-sizing:border-box}
-button,input,select{font:inherit;color:inherit}
+button,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--sand);outline-offset:2px}
 .app{height:100%;display:grid;grid-template-rows:auto 1fr}
 header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
@@ -35,8 +35,8 @@ h2{font-family:var(--f-display);font-size:12px;font-weight:600;letter-spacing:.1
 h2 small{font-family:var(--f-mono);letter-spacing:0;text-transform:none;font-size:11px;text-align:right}
 .field{display:flex;flex-direction:column;gap:4px;position:relative}
 .field label,.lbl-sm{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
-input[type=text],input[type=search],input[type=number],select{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px;width:100%;min-width:0}
-input[type=text]:focus,input[type=search]:focus,input[type=number]:focus,select:focus{border-color:var(--sand-dim)}
+input[type=text],input[type=number]{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px;width:100%;min-width:0}
+input[type=text]:focus,input[type=number]:focus{border-color:var(--sand-dim);outline:none}
 .row2{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:end}
 .results{position:absolute;top:100%;left:0;right:0;z-index:5;background:var(--panel-2);border:1px solid var(--line);border-radius:6px;margin-top:4px;max-height:240px;overflow:auto;padding:4px}
 .results button{display:flex;justify-content:space-between;width:100%;background:transparent;border:0;padding:6px 8px;border-radius:4px;cursor:pointer;text-align:left;font-size:13px}
@@ -56,18 +56,8 @@ input[type=text]:focus,input[type=search]:focus,input[type=number]:focus,select:
 .sat:hover{background:var(--panel-2)}
 .sat[aria-pressed="true"]{background:var(--panel-2);border-color:var(--sand-dim)}
 .sat .dot{width:8px;height:8px;border-radius:50%;grid-row:span 2}
-.sat b{font-family:var(--f-display);font-weight:600;font-size:14.5px;letter-spacing:.02em;overflow-wrap:anywhere;min-width:0}
-.sat .meta{grid-column:2/4;font-family:var(--f-mono);font-size:11px;color:var(--muted);overflow-wrap:anywhere}
-.sat-search{display:flex;gap:6px}
-.sat-search input{flex:1}
-.sat-dialog{width:min(540px,calc(100% - 32px));max-height:calc(100% - 32px);overflow:auto;padding:22px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--fg)}
-.sat-dialog::backdrop{background:rgba(0,0,0,.7)}
-.sat-dialog h2{font-size:18px;letter-spacing:.06em;color:var(--fg)}
-.sat-dialog form{display:flex;flex-direction:column;gap:16px}
-.sat-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.sat-form-grid .full{grid-column:1/-1}
-.sat-dialog .btnrow{justify-content:flex-end}
-.form-error{color:var(--warn);font-size:12.5px;margin:0}
+.sat b{font-family:var(--f-display);font-weight:600;font-size:14.5px;letter-spacing:.02em}
+.sat .meta{grid-column:2/4;font-family:var(--f-mono);font-size:11px;color:var(--muted)}
 .tag{font-family:var(--f-mono);font-size:10px;padding:1px 6px;border-radius:3px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .tag.sar{color:var(--warn);border-color:#6b3d33}
 .chip{background:transparent;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer}
@@ -76,7 +66,7 @@ input[type=text]:focus,input[type=search]:focus,input[type=number]:focus,select:
 .hint{font-size:12px;color:var(--muted);margin:0}
 .spec{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:12.5px;margin:0}
 .spec dt{color:var(--muted)}
-.spec dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere;min-width:0}
+.spec dd{margin:0;font-family:var(--f-mono);font-variant-numeric:tabular-nums;text-align:right}
 .stage{position:relative;min-width:0;min-height:0;display:grid;grid-template-rows:1fr auto}
 .globe-wrap{position:relative;min-height:0}
 canvas#globe{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}
@@ -166,7 +156,6 @@ td canvas{display:block;width:100px;height:16px}
   .legend{display:none}
 }
 @media (prefers-reduced-motion:reduce){.status.img i{animation:none}.flash{transition:none}}
-@media (max-width:480px){.sat-form-grid{grid-template-columns:minmax(0,1fr)}.sat-dialog{padding:16px}}
 </style>
 
 <div class="app">
@@ -204,19 +193,9 @@ td canvas{display:block;width:100px;height:16px}
         <p class="hint">Tap the globe to drop a box AOI there, or draw your own polygon.</p>
       </section>
       <section class="blk">
-        <h2>Satellites <small id="satCount" role="status"></small></h2>
-        <div class="field">
-          <label for="satSearch">Search satellites by name</label>
-          <div class="sat-search">
-            <input type="search" id="satSearch" placeholder="e.g. Sentinel, KhalifaSat" autocomplete="off" aria-controls="satList covBody">
-            <button class="btn" id="clearSatSearch" type="button" aria-label="Clear satellite search" hidden>Clear</button>
-          </div>
-        </div>
+        <h2>Satellites <small id="satCount"></small></h2>
         <div class="groups" id="groups" role="group" aria-label="Filter by operator region"></div>
-        <button class="btn" id="addSatBtn" type="button" aria-haspopup="dialog" aria-controls="satDialog">+ Add satellite</button>
-        <p class="hint" id="satNotice" role="status" hidden></p>
         <div class="sats" id="satList" role="group" aria-label="Choose satellite"></div>
-        <p class="empty" id="satEmpty" hidden>No satellites match. Try another name or region.</p>
       </section>
       <section class="blk">
         <h2>Payload <small id="specName"></small></h2>
@@ -301,27 +280,6 @@ td canvas{display:block;width:100px;height:16px}
   </main>
 </div>
 
-<dialog class="sat-dialog" id="satDialog" aria-labelledby="satDialogTitle" aria-describedby="satFormHint">
-  <form id="satForm">
-    <h2 id="satDialogTitle">Add satellite</h2>
-    <p class="hint" id="satFormHint">Enter a name and adjust the defaults to match your satellite. Orbits and passes use the tracker's illustrative model. Custom satellites are saved in this browser.</p>
-    <div class="sat-form-grid">
-      <div class="field full"><label for="satName">Satellite name</label><input type="text" id="satName" name="name" maxlength="60" placeholder="e.g. MySat-1" required autofocus></div>
-      <div class="field"><label for="satOperator">Operator (optional)</label><input type="text" id="satOperator" name="op" maxlength="60" placeholder="Custom"></div>
-      <div class="field"><label for="satRegion">Region</label><select id="satRegion" name="grp"><option value="Custom">Custom</option><option value="UAE">UAE</option><option value="India">India</option><option value="Europe">Europe</option><option value="USA">USA</option><option value="Asia">Asia</option></select></div>
-      <div class="field"><label for="satSensor">Sensor</label><select id="satSensor" name="sensor"><option value="optical">Optical · daylight</option><option value="sar">Radar (SAR) · day &amp; night</option></select></div>
-      <div class="field"><label for="satAltitude">Altitude (km, 160–2,000)</label><input type="number" id="satAltitude" name="alt" value="600" min="160" max="2000" step="any" required></div>
-      <div class="field"><label for="satInclination">Inclination (°, 0–180)</label><input type="number" id="satInclination" name="inc" value="97.8" min="0" max="180" step="any" required></div>
-      <div class="field"><label for="satLtan">Ascending node (solar h, 0–24)</label><input type="number" id="satLtan" name="ltanAsc" value="22.5" min="0" max="24" step="any" required></div>
-      <div class="field"><label for="satSwath">Swath (km, 0.1–3,000)</label><input type="number" id="satSwath" name="swath" value="12" min="0.1" max="3000" step="any" required></div>
-      <div class="field"><label for="satResolution">Resolution (m, 0.01–1,000)</label><input type="number" id="satResolution" name="gsd" value="1" min="0.01" max="1000" step="any" required></div>
-      <div class="field"><label for="satPointing">Max off-nadir (°, 0–60)</label><input type="number" id="satPointing" name="maxOff" value="30" min="0" max="60" step="any" required></div>
-    </div>
-    <p class="form-error" id="satFormError" role="alert" hidden></p>
-    <div class="btnrow"><button class="btn" id="cancelSatBtn" type="button">Cancel</button><button class="btn primary" type="submit">Add satellite</button></div>
-  </form>
-</dialog>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
 <script>/*__DATA__*/</script>
@@ -351,45 +309,6 @@ $('tzName').textContent=TZ.split('/').pop().replace(/_/g,' ');
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const C = {bg:css('--bg'),sand:css('--sand'),beam:css('--beam'),fg:css('--fg'),muted:css('--muted'),warn:css('--warn'),ok:css('--ok')};
 const DAY=86400000, WIN=30*DAY;
-const escapeHTML = value => String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
-
-/* ---------- custom catalogue ---------- */
-const SAT_STORAGE_KEY='geo-imaging-tracker.custom-satellites.v1';
-const SAT_NUMBER_LIMITS={alt:[160,2000],inc:[0,180],ltanAsc:[0,24],swath:[0.1,3000],gsd:[0.01,1000],maxOff:[0,60]};
-function customSatellite(values){
-  if(!values||typeof values!=='object') throw new Error('Invalid satellite details.');
-  const name=typeof values.name==='string'?values.name.trim():'';
-  const op=typeof values.op==='string'?values.op.trim()||'Custom':'Custom';
-  if(!name||name.length>60||op.length>60) throw new Error('Use a satellite name and operator of up to 60 characters.');
-  if(typeof values.grp!=='string'||!Object.hasOwn(GROUP_COLORS,values.grp)||!['optical','sar'].includes(values.sensor)) throw new Error('Choose a valid region and sensor.');
-  const s={name,op,grp:values.grp,sensor:values.sensor,custom:true};
-  for(const [key,[min,max]] of Object.entries(SAT_NUMBER_LIMITS)){
-    const value=values[key];
-    if(typeof value!=='number'||!Number.isFinite(value)||value<min||value>max) throw new Error('Enter orbit and sensor values within the displayed ranges.');
-    s[key]=value;
-  }
-  s.gsdLabel=s.gsd+' m'+(s.sensor==='sar'?' SAR':'');
-  return s;
-}
-function satelliteRecord(s){
-  return Object.fromEntries(['id','name','op','grp','sensor',...Object.keys(SAT_NUMBER_LIMITS)].map(key=>[key,s[key]]));
-}
-function satelliteNotice(message){$('satNotice').textContent=message;$('satNotice').hidden=!message;}
-function loadCustomSatellites(){
-  try{
-    const stored=JSON.parse(localStorage.getItem(SAT_STORAGE_KEY)||'[]');
-    if(!Array.isArray(stored)) throw new Error('Invalid saved catalogue.');
-    let skipped=false;
-    for(const record of stored){
-      try{
-        const s=customSatellite(record);
-        if(typeof record.id!=='string'||!/^custom-[a-z0-9-]+$/.test(record.id)||SATS.some(x=>x.id===record.id||x.name.toLowerCase()===s.name.toLowerCase())) throw new Error('Invalid or duplicate satellite.');
-        s.id=record.id;SATS.push(s);
-      }catch{skipped=true;}
-    }
-    if(skipped) satelliteNotice('Some saved satellites could not be loaded because their details were invalid.');
-  }catch{satelliteNotice('Saved satellites could not be loaded. You can still add satellites for this session.');}
-}
 
 /* ---------- map data ---------- */
 const land110 = topojson.feature(WORLD110, WORLD110.objects.land);
@@ -402,12 +321,11 @@ const graticule10 = d3.geoGraticule10(), graticule1 = d3.geoGraticule().step([1,
 
 /* ---------- state ---------- */
 const realStart = Date.now();
-loadCustomSatellites();
 SATS.forEach((s,i)=>initSat(s, realStart, i)); pairPhases();
 const SPEEDS=[1,10,60,300,1200];
 const state = {
   sat: SATS[0], aoi:null, simT: realStart, playing:true, speed:60, sizeKm:20,
-  view:'target', zoom:5, rot:[-55,-25], all:[], anchor:0, captures:[], group:'All', satQuery:'', logTab:'next',
+  view:'target', zoom:5, rot:[-55,-25], all:[], anchor:0, captures:[], group:'All', logTab:'next',
   night:true, others:true, slow:true, scene:null, sceneKey:'', drawing:null, sound:false
 };
 
@@ -449,56 +367,22 @@ function computeAll(){
 function selPasses(){return state.sat.passes||[];}
 
 /* ---------- UI build ---------- */
-const groups=['All',...Object.keys(GROUP_COLORS)];
+const groups=['All','UAE','India','Europe','USA','Asia'];
 const gEl=$('groups');
 groups.forEach(g=>{const b=document.createElement('button');b.className='chip';b.textContent=g==='India'?'India · ISRO':g;b.dataset.g=g;b.onclick=()=>{state.group=g;syncGroups();renderSatList();renderCoverage();};gEl.appendChild(b);});
 function syncGroups(){[...gEl.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===state.group?'true':'false'));}
 const inGroup=s=>state.group==='All'||s.grp===state.group;
-const matchesSat=s=>inGroup(s)&&s.name.toLowerCase().includes(state.satQuery);
 const satList=$('satList');
 function renderSatList(){
   satList.innerHTML='';
-  const matches=SATS.filter(matchesSat);
-  matches.forEach(s=>{
+  SATS.filter(inGroup).forEach(s=>{
     const b=document.createElement('button'); b.className='sat'; b.dataset.id=s.id;
     b.setAttribute('aria-pressed',s===state.sat?'true':'false');
-    b.innerHTML=`<span class="dot" style="background:${s.color}"></span><b>${escapeHTML(s.name)}</b><span class="tag ${s.sensor==='sar'?'sar':''}">${s.sensor==='sar'?'SAR':s.gsd+' m'}</span><span class="meta">${escapeHTML(s.op)} · ${s.grp} · ${s.alt} km</span>`;
+    b.innerHTML=`<span class="dot" style="background:${s.color}"></span><b>${s.name}</b><span class="tag ${s.sensor==='sar'?'sar':''}">${s.sensor==='sar'?'SAR':(s.gsd<1?s.gsd+' m':s.gsd+' m')}</span><span class="meta">${s.op} · ${s.grp} · ${s.alt} km</span>`;
     b.onclick=()=>selectSat(s); satList.appendChild(b);
   });
-  $('satCount').textContent=matches.length+' of '+SATS.length;
-  $('satEmpty').hidden=matches.length>0;
+  $('satCount').textContent=SATS.filter(inGroup).length+' of '+SATS.length;
 }
-const satSearch=$('satSearch');
-function filterSatellites(){
-  state.satQuery=satSearch.value.trim().toLowerCase();
-  $('clearSatSearch').hidden=!satSearch.value;
-  renderSatList();renderCoverage();
-}
-satSearch.oninput=filterSatellites;
-$('clearSatSearch').onclick=()=>{satSearch.value='';filterSatellites();satSearch.focus();};
-satSearch.onkeydown=e=>{if(e.key==='Escape'){satSearch.value='';filterSatellites();}};
-const satDialog=$('satDialog'),satForm=$('satForm');
-$('addSatBtn').onclick=()=>{satForm.reset();$('satFormError').hidden=true;satDialog.showModal();};
-$('cancelSatBtn').onclick=()=>satDialog.close();
-satForm.oninput=()=>{$('satFormError').hidden=true;};
-satForm.onsubmit=e=>{
-  e.preventDefault();
-  const values=Object.fromEntries(new FormData(satForm));
-  for(const key of Object.keys(SAT_NUMBER_LIMITS)) values[key]=Number(values[key]);
-  let s;
-  try{
-    s=customSatellite(values);
-    if(SATS.some(x=>x.name.toLowerCase()===s.name.toLowerCase())) throw new Error('A satellite with this name already exists. Choose another name.');
-  }catch(error){$('satFormError').textContent=error.message;$('satFormError').hidden=false;$('satName').focus();return;}
-  s.id='custom-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
-  initSat(s,realStart,SATS.length);SATS.push(s);
-  let saved=true;
-  try{localStorage.setItem(SAT_STORAGE_KEY,JSON.stringify(SATS.filter(x=>x.custom).map(satelliteRecord)));}catch{saved=false;}
-  state.group='All';satSearch.value='';filterSatellites();syncGroups();computeAll();selectSat(s);
-  satelliteNotice(s.name+' added.'+(saved?' Saved in this browser.':' Browser storage is unavailable; this satellite is available for this session only.'));
-  satDialog.close();
-  satList.querySelector(`[data-id="${s.id}"]`).focus();
-};
 const speeds=$('speeds');
 SPEEDS.forEach(v=>{const b=document.createElement('button');b.textContent=v+'×';b.dataset.v=v;b.onclick=()=>{state.speed=v;syncSpeeds();};speeds.appendChild(b);});
 function syncSpeeds(){[...speeds.children].forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===state.speed?'true':'false'));}
@@ -557,7 +441,7 @@ function selectSat(s){
     ['Period',s.period.toFixed(1)+' min'],['Desc. node (solar)',String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0')],
     ['Sensor',s.sensor==='sar'?'Radar (SAR), day & night':'Optical, daylight only'],['Resolution',s.gsdLabel],['Swath',s.swath.toLocaleString('en-GB')+' km'],
     ['Pointing',s.maxOff?('±'+s.maxOff+'° off-nadir'):'Nadir only'],['Access reach','±'+Math.round(s.reachKm).toLocaleString('en-GB')+' km']
-  ].map(([k,v])=>`<dt>${k}</dt><dd>${escapeHTML(v)}</dd>`).join('');
+  ].map(([k,v])=>`<dt>${k}</dt><dd>${v}</dd>`).join('');
   $('logSat').textContent=s.name;
   renderCoverage(); renderLog();
 }
@@ -581,17 +465,16 @@ function drawStrip(c,passes,t){
 }
 function renderCoverage(){
   const t=state.simT, body=$('covBody'); body.innerHTML='';
-  const rows=SATS.filter(matchesSat).map(s=>{const ps=s.passes||[];const nx=ps.find(p=>p.t>t&&p.ok);const n30=ps.filter(p=>p.t>t&&p.t<t+WIN&&p.ok).length;return{s,ps,nx,n30};})
+  const rows=SATS.filter(inGroup).map(s=>{const ps=s.passes||[];const nx=ps.find(p=>p.t>t&&p.ok);const n30=ps.filter(p=>p.t>t&&p.t<t+WIN&&p.ok).length;return{s,ps,nx,n30};})
     .sort((a,b)=>(a.nx?a.nx.t:Infinity)-(b.nx?b.nx.t:Infinity));
   let tot=0;
   rows.forEach(r=>{ tot+=r.n30;
     const tr=document.createElement('tr');tr.className='row'+(r.s===state.sat?' sel':'');tr.tabIndex=0;
-    tr.innerHTML=`<td class="nm"><i style="background:${r.s.color}"></i>${escapeHTML(r.s.name)}</td><td>${r.nx?fmtShort.format(r.nx.t):'—'}</td><td><canvas></canvas></td><td>${r.n30}</td>`;
+    tr.innerHTML=`<td class="nm"><i style="background:${r.s.color}"></i>${r.s.name}</td><td>${r.nx?fmtShort.format(r.nx.t):'—'}</td><td><canvas></canvas></td><td>${r.n30}</td>`;
     drawStrip(tr.querySelector('canvas'),r.ps,t);
     const go=()=>selectSat(r.s); tr.onclick=go; tr.onkeydown=e=>{if(e.key==='Enter')go();};
     body.appendChild(tr);
   });
-  if(!rows.length) body.innerHTML='<tr><td colspan="4" class="hint">No satellites match the current search and region.</td></tr>';
   $('covSummary').textContent=`${tot} chances · 30 d`;
 }
 function renderLog(){
@@ -599,7 +482,7 @@ function renderLog(){
   const ps=selPasses();
   const list= state.logTab==='next' ? ps.filter(p=>p.t>t-60000&&p.t<t+WIN) : ps.filter(p=>p.t<=t-60000&&p.t>t-WIN).reverse();
   [...$('logTabs').children].forEach(b=>{const k=b.dataset.k;const n=k==='next'?ps.filter(p=>p.t>t-60000&&p.t<t+WIN).length:ps.filter(p=>p.t<=t-60000&&p.t>t-WIN).length;b.textContent=(k==='next'?'Next 30 days':'Past 30 days')+' ('+n+')';});
-  if(!list.length){body.innerHTML=`<tr><td colspan="4" style="color:var(--muted);font-family:var(--f-body);white-space:normal">${escapeHTML(state.sat.name)} has no access to this AOI in that window. Try another satellite or a larger AOI.</td></tr>`;return;}
+  if(!list.length){body.innerHTML=`<tr><td colspan="4" style="color:var(--muted);font-family:var(--f-body);white-space:normal">${state.sat.name} has no access to this AOI in that window. Try another satellite or a larger AOI.</td></tr>`;return;}
   list.forEach(p=>{
     const past=p.t<t;
     const tr=document.createElement('tr');tr.className='row';tr.tabIndex=0;
@@ -803,7 +686,7 @@ function renderGallery(){
     const cc=document.createElement('canvas');cc.width=cc.height=200;cc.getContext('2d').drawImage(c.canvas,0,0);
     const resn=c.sar?'SAR':(c.gsd<1?c.gsd.toFixed(2)+' m':c.gsd.toFixed(1)+' m');
     const info=document.createElement('div');
-    info.innerHTML=`<b>${escapeHTML(c.aoi)}</b>${escapeHTML(c.sat)}<br>${fmtShort.format(c.t)}<br>${resn} · off ${c.off.toFixed(1)}°<br>${Math.round(c.ext)}×${Math.round(c.ext)} km${c.sar?'':' · sun '+c.sunEl.toFixed(0)+'°'}`;
+    info.innerHTML=`<b>${c.aoi}</b>${c.sat}<br>${fmtShort.format(c.t)}<br>${resn} · off ${c.off.toFixed(1)}°<br>${Math.round(c.ext)}×${Math.round(c.ext)} km${c.sar?'':' · sun '+c.sunEl.toFixed(0)+'°'}`;
     d.append(cc,info); g.appendChild(d);
   });
 }
